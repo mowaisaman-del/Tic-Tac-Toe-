@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tic Tac Toe</title>
+
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#ffb3d1">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="TicTacToe">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/favicon.png">
+
+<style>
+  :root {
+    --pink: #ffd6e8;
+    --pink-dark: #ffb3d1;
+    --accent-x: #d6336c;
+    --accent-o: #6741d9;
+    --ink: #4a2c3a;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; overscroll-behavior: none; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--pink);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Trebuchet MS', 'Segoe UI', sans-serif; color: var(--ink);
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    user-select: none;
+  }
+  .card {
+    background: #fff; border-radius: 24px; padding: 32px 28px 28px;
+    box-shadow: 0 10px 30px rgba(214, 51, 108, 0.15);
+    text-align: center; width: 340px; max-width: 90vw;
+  }
+  h1 { margin: 0 0 4px; font-size: 28px; letter-spacing: 1px; }
+  .status { margin: 8px 0 20px; font-size: 16px; min-height: 22px; font-weight: bold; }
+  .board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 0 auto; }
+  .cell {
+    aspect-ratio: 1; background: var(--pink); border: none; border-radius: 14px;
+    font-size: 44px; font-weight: bold; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform 0.1s ease, background 0.2s ease;
+  }
+  .cell:hover:not(:disabled) { background: var(--pink-dark); transform: scale(1.05); }
+  .cell:disabled { cursor: default; }
+  .cell.x { color: var(--accent-x); }
+  .cell.o { color: var(--accent-o); }
+  .cell.win { background: #ffe066; }
+  button.reset {
+    margin-top: 20px; padding: 10px 24px; border: none; border-radius: 20px;
+    background: var(--accent-x); color: white; font-size: 15px; font-weight: bold;
+    cursor: pointer; transition: opacity 0.2s;
+  }
+  button.reset:hover { opacity: 0.85; }
+  .score { display: flex; justify-content: space-around; margin-top: 18px; font-size: 14px; }
+  .score span { display: block; font-size: 20px; }
+  .installBtn {
+    display: none; margin-top: 14px; padding: 8px 18px; border: none; border-radius: 20px;
+    background: var(--accent-o); color: white; font-size: 13px; font-weight: bold; cursor: pointer;
+  }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>Tic Tac Toe</h1>
+    <div class="status" id="status">Player X's turn</div>
+    <div class="board" id="board"></div>
+    <button class="reset" id="resetBtn">New Game</button>
+    <div class="score">
+      <div>Player X<span id="scoreX">0</span></div>
+      <div>Draws<span id="scoreD">0</span></div>
+      <div>Player O<span id="scoreO">0</span></div>
+    </div>
+    <button class="installBtn" id="installBtn">Install App</button>
+  </div>
+
+<script>
+  const boardEl = document.getElementById('board');
+  const statusEl = document.getElementById('status');
+  const resetBtn = document.getElementById('resetBtn');
+  const scoreXEl = document.getElementById('scoreX');
+  const scoreOEl = document.getElementById('scoreO');
+  const scoreDEl = document.getElementById('scoreD');
+  const installBtn = document.getElementById('installBtn');
+
+  let cells = Array(9).fill(null);
+  let currentPlayer = 'X';
+  let gameOver = false;
+  let scores = { X: 0, O: 0, D: 0 };
+
+  const wins = [
+    [0,1,2],[3,4,5],[6,7,8],
+    [0,3,6],[1,4,7],[2,5,8],
+    [0,4,8],[2,4,6]
+  ];
+
+  function render() {
+    boardEl.innerHTML = '';
+    cells.forEach((val, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'cell' + (val ? ' ' + val.toLowerCase() : '');
+      btn.textContent = val || '';
+      btn.disabled = !!val || gameOver;
+      btn.addEventListener('click', () => makeMove(i));
+      boardEl.appendChild(btn);
+    });
+  }
+
+  function makeMove(i) {
+    if (cells[i] || gameOver) return;
+    cells[i] = currentPlayer;
+    const winLine = checkWin();
+    if (winLine) {
+      gameOver = true;
+      statusEl.textContent = `Player ${currentPlayer} wins!`;
+      scores[currentPlayer]++;
+      updateScores();
+      render();
+      highlightWin(winLine);
+      return;
+    }
+    if (cells.every(c => c)) {
+      gameOver = true;
+      statusEl.textContent = "It's a draw!";
+      scores.D++;
+      updateScores();
+      render();
+      return;
+    }
+    currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+    statusEl.textContent = `Player ${currentPlayer}'s turn`;
+    render();
+  }
+
+  function checkWin() {
+    for (const line of wins) {
+      const [a,b,c] = line;
+      if (cells[a] && cells[a] === cells[b] && cells[a] === cells[c]) {
+        return line;
+      }
+    }
+    return null;
+  }
+
+  function highlightWin(line) {
+    const cellEls = boardEl.querySelectorAll('.cell');
+    line.forEach(i => cellEls[i].classList.add('win'));
+  }
+
+  function updateScores() {
+    scoreXEl.textContent = scores.X;
+    scoreOEl.textContent = scores.O;
+    scoreDEl.textContent = scores.D;
+  }
+
+  function resetGame() {
+    cells = Array(9).fill(null);
+    currentPlayer = 'X';
+    gameOver = false;
+    statusEl.textContent = "Player X's turn";
+    render();
+  }
+
+  resetBtn.addEventListener('click', resetGame);
+  render();
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('service-worker.js').catch(() => {});
+    });
+  }
+
+  let deferredPrompt;
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    installBtn.style.display = 'inline-block';
+  });
+  installBtn.addEventListener('click', async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();
+    await deferredPrompt.userChoice;
+    deferredPrompt = null;
+    installBtn.style.display = 'none';
+  });
+  window.addEventListener('appinstalled', () => {
+    installBtn.style.display = 'none';
+  });
+</script>
+</body>
+  </html>
